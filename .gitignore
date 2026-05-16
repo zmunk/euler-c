@@ -1,0 +1,4 @@
+program.dSYM/
+program
+*.o
+*.out

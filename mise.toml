@@ -1,0 +1,13 @@
+[tasks.build]
+description = "Compile the program"
+run = "gcc -Wall -Wextra -Wpedantic -std=c11 -g -o program main.c"
+
+[tasks.run]
+alias = "default" # allows 'mise run' to run this task
+description = "Build and run the program"
+depends = ["build"]
+run = "./program"
+
+[tasks.clean]
+description = "Remove compiled binary"
+run = "rm -f program"

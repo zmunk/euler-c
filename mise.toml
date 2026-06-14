@@ -2,24 +2,28 @@
 CFLAGS = "-std=c11 -Wall -Wextra -Wpedantic -g"
 
 [tasks.build]
-description = "Compile the program"
-run = "gcc $CFLAGS -o program main.c"
+description = "Compile a program"
+usage = '''
+arg "<problem>" help="Problem number"
+flag "--debug" help="Debug mode"
+'''
+run = '''
+#!/bin/bash
+DEBUG_FLAG=$([ "$usage_debug" = "true" ] && echo "-DDEBUG" || echo "")
+gcc $CFLAGS $DEBUG_FLAG -o build/$usage_problem $usage_problem/main.c
+'''
 
-[tasks.'build:debug']
-description = "Compile the program"
-run = "gcc $CFLAGS -DDEBUG -o program main.c"
-
-[tasks.run]
-alias = "default" # allows 'mise run' to run this task
+[tasks.problem]
 description = "Build and run the program"
-depends = ["build"]
-run = "./program"
-
-[tasks.debug]
-description = "Build and run the program in debug mode"
-depends = ["build:debug"]
-run = "./program"
-
-[tasks.clean]
-description = "Remove compiled binary"
-run = "rm -f program"
+usage = '''
+arg "<problem>" help="Problem number"
+flag "--debug" help="Debug mode"
+'''
+run = [
+    '''
+    #!/bin/bash
+    DEBUG_FLAG=$([ "$usage_debug" = "true" ] && echo "--debug" || echo "")
+    mise run build $usage_problem $DEBUG_FLAG
+    ''',
+    "./build/$usage_problem",
+]

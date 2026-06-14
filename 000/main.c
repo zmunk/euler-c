@@ -155,11 +155,11 @@ int main(void) {
 
 #ifdef DEBUG
         // -- print: 'acc: 000000000084 [ 4, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ]'
-        // printf("sqlen: %d\n", sqlen);
-        // printf("acc: ");
-        // print_number(acc, ACC_LEN);
-        // printf(" ");
-        // print_number_debug(acc, ACC_LEN);
+        printf("sqlen: %d\n", sqlen);
+        printf("acc: ");
+        print_number(acc, ACC_LEN);
+        printf(" ");
+        print_number_debug(acc, ACC_LEN);
         // --
 #endif
 

@@ -3,3 +3,4 @@ program
 *.o
 *.out
 .DS_Store
+build

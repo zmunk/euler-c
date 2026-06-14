@@ -1,11 +1,23 @@
+[env]
+CFLAGS = "-std=c11 -Wall -Wextra -Wpedantic -g"
+
 [tasks.build]
 description = "Compile the program"
-run = "gcc -std=c11 -g -o program main.c"
+run = "gcc $CFLAGS -o program main.c"
+
+[tasks.'build:debug']
+description = "Compile the program"
+run = "gcc $CFLAGS -DDEBUG -o program main.c"
 
 [tasks.run]
 alias = "default" # allows 'mise run' to run this task
 description = "Build and run the program"
 depends = ["build"]
+run = "./program"
+
+[tasks.debug]
+description = "Build and run the program in debug mode"
+depends = ["build:debug"]
 run = "./program"
 
 [tasks.clean]

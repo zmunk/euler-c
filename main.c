@@ -1,5 +1,4 @@
 #include <stdio.h>
-#include <stdlib.h>
 #include <stdbool.h>
 
 #define ACC_LEN 16
@@ -68,7 +67,7 @@ int square(int x[], int xlen, int prod[], int prodlen) {
 }
 
 // GOAL: find the sum of all the odd square numbers x² where 1 <= x <= 176000
-int main(int argc, char *argv[]) {
+int main(void) {
 
     int acc[ACC_LEN] = {0};
 
@@ -103,9 +102,11 @@ int main(int argc, char *argv[]) {
         }
         // --
 
-        // printf("x: ");
-        // print_number(x, xlen);
-        // printf("\n");
+#ifdef DEBUG
+        printf("x: ");
+        print_number(x, xlen);
+        printf("\n");
+#endif
 
         // -- square x --
         int sq[MAX_PROD_LEN] = {0};
@@ -118,11 +119,13 @@ int main(int argc, char *argv[]) {
         }
         // --
 
+#ifdef DEBUG
         // -- print '{x}² = {x * x}'
-        // print_number(x, xlen);
-        // printf("² = ");
-        // print_number(sq, sqlen);
-        // printf("\n");
+        print_number(x, xlen);
+        printf("² = ");
+        print_number(sq, sqlen);
+        printf("\n");
+#endif
         // --
 
         // -- add sq to acc --
@@ -150,6 +153,7 @@ int main(int argc, char *argv[]) {
         }
         // --
 
+#ifdef DEBUG
         // -- print: 'acc: 000000000084 [ 4, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ]'
         // printf("sqlen: %d\n", sqlen);
         // printf("acc: ");
@@ -157,6 +161,7 @@ int main(int argc, char *argv[]) {
         // printf(" ");
         // print_number_debug(acc, ACC_LEN);
         // --
+#endif
 
     }
 

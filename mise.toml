@@ -1,6 +1,6 @@
 [tasks.build]
 description = "Compile the program"
-run = "gcc -Wall -Wextra -Wpedantic -std=c11 -g -o program main.c"
+run = "gcc -std=c11 -g -o program main.c"
 
 [tasks.run]
 alias = "default" # allows 'mise run' to run this task

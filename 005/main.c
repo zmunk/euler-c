@@ -1,11 +1,12 @@
 #include <stdio.h>
 #include <assert.h>
+#include "../lib/primes.c"
 
 #define PLEN 8
 
 int main(void) {
-    int primes[] = { 2, 3, 5, 7, 11, 13, 17, 19 };
-    assert(sizeof(primes) / sizeof(primes[0]) == PLEN);
+    int *primes = generate_n_primes(PLEN);
+    if (!primes) return 1;
 
     int factors[PLEN] = {0};
 
@@ -22,6 +23,8 @@ int main(void) {
             if (factor > factors[i]) factors[i] = factor;
         }
     }
+
+    free(primes);
 
     int res = 1;
     for (int i = 0; i < PLEN; i++) {

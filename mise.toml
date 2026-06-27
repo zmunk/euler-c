@@ -19,6 +19,7 @@ usage = '''
 arg "<problem>" help="Problem number"
 flag "--debug" help="Debug mode"
 '''
+sources = ["**/*.c"]
 run = [
     '''
     #!/bin/bash

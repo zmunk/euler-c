@@ -7,6 +7,7 @@ usage = '''
 arg "<problem>" help="Problem number"
 flag "--debug" help="Debug mode"
 '''
+sources = ["**/*.c"]
 run = '''
 #!/bin/bash
 DEBUG_FLAG=$([ "$usage_debug" = "true" ] && echo "-DDEBUG" || echo "")
@@ -19,7 +20,6 @@ usage = '''
 arg "<problem>" help="Problem number"
 flag "--debug" help="Debug mode"
 '''
-sources = ["**/*.c"]
 run = [
     '''
     #!/bin/bash

@@ -2,6 +2,51 @@
 #include <stdlib.h>
 #include <math.h>
 
+// limit is exclusive
+// flags with indices that are not prime will be set to 1
+// assumed that flags are preset to 0, signifying prime indices
+// return value is -1 if failed
+// return value is number of flags set to 1 if successful
+//
+// Usage:
+//
+//    char *flags = calloc(limit, sizeof(char));
+//    if (!flags) return NULL;
+//
+//    int ones = populate_prime_flags(flags, limit);
+//    if (ones == -1) return NULL;
+//
+//    ... // use flags
+//
+//    free(flags);
+//
+int populate_prime_flags(char *flags, int limit) {
+    if (limit <= 2) return -1; // No primes below 2
+
+    // i is prime if flags[i] == 0, and not prime if flags[i] == 1
+
+    flags[0] = 1;
+    flags[1] = 1;
+
+    int onecount = 2;
+
+    // We only need to iterate up to ⌊ √( limit ) ⌋ in order to process all of the flags
+    for (int i = 2; i <= (limit - 1) / i; i++) {
+        if (flags[i] == 1) continue;
+
+        // set all multiples of i, starting from i², to not prime
+        for (int j = i * i; j < limit; j += i) {
+            if (flags[j] == 1) continue;
+
+            flags[j] = 1;
+            onecount++;
+        }
+
+    }
+
+    return onecount;
+}
+
 // Usage:
 //    int *primes = generate_primes_below(maxprime + 1);
 //    if (!primes) return 1;
@@ -10,30 +55,13 @@
 int *generate_primes_below(int limit) {
     if (limit <= 2) return NULL; // No primes below 2
 
-    // i is prime if flags[i] == 0, and not prime if flags[i] == 1
     char *flags = calloc(limit, sizeof(char));
     if (!flags) return NULL;
 
-    flags[0] = 1;
-    flags[1] = 1;
+    int ones = populate_prime_flags(flags, limit);
+    if (ones == -1) return NULL;
 
-    int pcount = 0;
-    int pindex = 2;
-
-    // We only need to iterate up to ⌊ √( limit ) ⌋ in order to process all of the flags
-    for (int i = 2; i <= (limit - 1) / i; i++) {
-        if (flags[i] == 1) continue;
-
-        pcount++;
-        pindex = i;
-
-        // set all multiples of i, starting from i², to not prime
-        for (int j = i * i; j < limit; j += i) flags[j] = 1;
-    }
-
-    for (int i = pindex + 1; i < limit; i++) {
-        if (flags[i] == 0) pcount++;
-    }
+    int pcount = limit - ones; // number of primes found
 
     // allocate primes array
     int *primes = malloc((pcount + 1) * sizeof(int));
@@ -75,40 +103,27 @@ int *generate_n_primes(int numprimes) {
         return NULL;
     }
 
-    flags[0] = 1;
-    flags[1] = 1;
-
-    int pcount = 0;
-    int pindex = 2;
-
-    // We only need to iterate up to ⌊ √( pflagmax ) ⌋ in order to process all of the flags
-    for (int i = 2; i <= pflagmax / i; i++) {
-        if (flags[i] == 1) continue;
-
-        pindex = i;
-
-        // i is the next prime
-        primes[pcount++] = i;
-        if (pcount == numprimes) break;
-
-        // set all multiples of i, starting from i², to not prime
-        for (int j = i * i; j <= pflagmax; j += i) flags[j] = 1;
+    int ones = populate_prime_flags(flags, pflagmax + 1);
+    if (ones == -1) {
+        free(primes);
+        return NULL;
     }
 
-    for (int i = pindex + 1; i <= pflagmax; i++) {
-        if (flags[i] == 0) {
-            primes[pcount++] = i;
-            if (pcount == numprimes) break;
-        }
-    }
-
-    free(flags);
-
-    if (pcount != numprimes) {
+    if (pflagmax + 1 - ones < numprimes) {
         printf("%d flags not sufficient to produce %d primes\n", pflagmax, numprimes);
         free(primes);
         return NULL;
     }
+
+    int p = 0;
+    for (int i = 0; i <= pflagmax; i++) {
+        if (flags[i] == 0) {
+            primes[p++] = i;
+            if (p == numprimes) break;
+        }
+    }
+
+    free(flags);
 
     return primes;
 }

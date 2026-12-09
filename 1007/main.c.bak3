@@ -1,0 +1,264 @@
+#include <stdlib.h>
+#include <stdio.h>
+#include <assert.h>
+
+typedef struct NumberNode {
+    uint8_t val;
+    struct NumberNode *next;
+} NumberNode;
+
+typedef struct Number {
+    NumberNode *first_node;
+    _Bool neg; // 0 -> positive, 1 -> negative
+} Number;
+
+
+///// initializers /////
+
+NumberNode *new_number_node(int n) {
+    NumberNode *node = malloc(sizeof(*node));
+    *node = (NumberNode){.val = n};
+    return node;
+}
+
+NumberNode *get_next_node(NumberNode *node);
+
+Number new_number(int n) {
+    _Bool neg = 0;
+    if (n < 0) {
+        neg = 1;
+        n = -n;
+    }
+    NumberNode *first_node = new_number_node(n % 10);
+
+    NumberNode *node = first_node;
+
+    int rem = n / 10;
+    while (rem > 0) {
+        NumberNode *next = get_next_node(node);
+        next->val = rem % 10;
+
+        node = node->next;
+        rem /= 10;
+    }
+
+    return (Number){ .first_node = first_node, .neg = neg };
+}
+
+///// utility functions /////
+
+// if no next node, create node, then return it
+NumberNode *get_next_node(NumberNode *node) {
+    if (node->next != NULL) return node->next;
+    NumberNode *next = new_number_node(0);
+    node->next = next;
+    return next;
+}
+
+///// operations /////
+
+// TODO:
+// - product, immutable + mutable
+// - sum, immutable + mutable
+// - difference, immutable + mutable
+// - negation
+
+void add_into_impl(NumberNode *num, int carry, NumberNode *target) {
+    while (1) {
+        int sum = target->val + carry;
+        if (num != NULL) sum += num->val;
+
+        target->val = sum % 10;
+        carry = sum / 10;
+
+        if (num != NULL) num = num->next;
+        else if (carry == 0) return;
+
+        target = get_next_node(target);
+    }
+}
+
+// assumption node and target are positive
+// bool overflow = subtract(node, target)
+// if (overflow) ran out of digits in target
+//   flip target, get carry from flip (bool)
+//   set subtraction output to negative
+//   add
+//     - flipped target
+//     - if flip-carry is true, negative -1 shifted over by n digits, where n is the number of digits in target
+//     - digits from num beyond n
+// if (not overflow) output is target, positive
+
+// subtract num from target, in place
+// returns whether the sign of target has flipped
+_Bool subtract_from_impl(NumberNode *num, NumberNode *target) {
+
+    int sum = target->val;
+    if (num != NULL) sum -= num->val;
+
+    assert(sum < 10);
+
+    int carry = 0;
+    while (sum < 0) {
+        carry -= 1;
+        sum += 10;
+    }
+
+    target->val = sum;
+
+    if (num != NULL) num = num->next;
+    else if (carry == 0) return;
+
+    // num was not NULL, but now may or may not be
+    // or num was NULL, but carry < 0
+
+    while (carry < 0) {
+
+        if (target->next == NULL) {
+            // TODO
+            // we have a carry overflow, meaning target will need to flip
+            // e.g. carry = -1
+            // set carry = -(-1) * 10 = 10
+            // reverse carry back to last node (target)
+            // target->val -= carry
+            // if target->val drops below 0, adjust it to 0, e.g. -9 (+ 10) -> 1, next carry = 10
+        }
+
+        target = get_next_node(target);
+        sum = target->val + carry;
+        sum -= num->val;
+        if (num != NULL) sum -= num->val;
+        carry = 0;
+        while (sum < 0) {
+            carry -= 1;
+            sum += 10;
+        }
+        target->val = sum;
+
+        if (num != NULL) num = num->next;
+    }
+
+    // TODO
+    // if (target->next == NULL) {
+
+
+
+        // if (num == NULL) {
+        //     // assert(carry < 0);
+        //
+        //     while (carry < 0) {
+        //
+        //         target = get_next_node(target);
+        //         sum = target->val + carry;
+        //         carry = 0;
+        //         while (sum < 0) {
+        //             carry -= 1;
+        //             sum += 10;
+        //         }
+        //         target->val = sum;
+        //     }
+        //
+        //     return;
+        // } else {
+
+            // num is not NULL
+
+        // }
+
+
+
+    // }
+    // target = get_next_node(
+
+
+}
+
+void add_into(Number num, Number target) {
+    if (!num.neg) {
+
+        if (!target.neg) {
+            // both positive
+            add_into_impl(num.first_node, 0, target.first_node);
+        } else {
+            // num positive, target negative
+            _Bool flip = subtract_from_impl(num.first_node, target.first_node);
+            target.neg = !flip;
+        }
+
+    } else {
+
+        if (!target.neg) {
+            // num negative, target positive
+            _Bool flip = subtract_from_impl(num.first_node, target.first_node);
+            target.neg = flip;
+        } else {
+            // both negative
+            add_into_impl(num.first_node, 0, target.first_node);
+            target.neg = 1;
+        }
+
+    }
+}
+
+///// printing /////
+
+char *format_number(Number n) {
+    int len = 0;
+    NumberNode *node = n.first_node;
+    while (node != NULL) {
+        len += 1;
+        node = node->next;
+    }
+
+    char *s = malloc(len + 1);
+    if (!s) {
+        printf("Failed to format number\n");
+        exit(EXIT_FAILURE);
+    }
+    s[len] = '\0';
+
+    int i = len - 1;
+    node = n.first_node;
+    while (node != NULL) {
+        assert(i >= 0 && i < len);
+        assert(node->val >= 0 && node->val <= 9);
+        s[i] = '0' + node->val;
+        node = node->next;
+        i -= 1;
+    }
+
+    return s;
+}
+
+void print_number(Number n) {
+    char *s = format_number(n);
+    printf("%s\n", s);
+    free(s);
+}
+
+void test_number(void) {
+    Number n = new_number(15);
+
+    assert(n.neg == 0);
+    assert(n.first_node->val == 5);
+    assert(n.first_node->next->val == 1);
+
+    n = new_number(-82);
+    assert(n.neg == 1);
+    assert(n.first_node->val == 2);
+    assert(n.first_node->next->val == 8);
+
+    Number a = new_number(7);
+    Number b = new_number(9);
+    Number out = new_number(0);
+    add_into_impl(a.first_node, 0, out.first_node);
+    add_into_impl(b.first_node, 0, out.first_node);
+    assert(out.first_node->val == 6);
+    assert(out.first_node->next->val == 1);
+
+    // exit(EXIT_FAILURE);
+}
+
+int main(void) {
+    test_number();
+}

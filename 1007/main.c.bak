@@ -1,0 +1,195 @@
+#include <stdlib.h>
+#include <stdio.h>
+#include <limits.h>
+#include <assert.h>
+#include "../lib/bignum.c"
+
+struct FactorSet {
+    Bignum a;
+    Bignum b;
+    Bignum n;
+};
+
+struct FactorSet *new_factor_set(Bignum a, Bignum b, Bignum n) {
+    struct FactorSet *FactorSet = malloc(sizeof(*FactorSet));
+    *FactorSet = (struct FactorSet){ .a = a, .b = b, .n = n};
+    // *FactorSet = (struct FactorSet){ .a = bignum(a), .b = bignum(b), .n = bignum(n)};
+    return FactorSet;
+}
+
+void diff_impl(Bignum *num, Bignum *other, int carry, Bignum *res) {
+    int sum = num->val + carry;
+    if (other != NULL) sum -= other->val;
+    if (sum < 0) {
+        res->val = sum % 10;
+        carry = -1;
+    } else {
+        res->val = sum;
+        carry = 0;
+    }
+
+    if (num->next == NULL) {
+
+        if (carry != 0) {
+            printf("other > num\n");
+            exit(EXIT_FAILURE);
+        }
+
+        return;
+    }
+
+    if (other->next == NULL) {
+
+        if (carry != 0) {
+            res->next->val = num->next->val + carry;
+        }
+        return;
+    }
+
+    ensure_next(res);
+    diff_impl(num->next, other->next, carry, res->next);
+}
+
+Bignum diff(Bignum *num, Bignum *other) {
+    Bignum res = bignum(0);
+    diff_impl(num, other, 0, &res);
+    return res;
+}
+
+// 28 - 91
+// 8 - 1 = 7, carry 0, _7
+// 2 - 9 = -7, no more digits, set negative 
+
+
+int main(void) {
+
+    struct FactorSet *sets[10];
+
+    sets[0] = new_factor_set(bignum(1), bignum(0), bignum(1));
+
+    // {
+    //     Bignum *buf = calloc(3, sizeof(Bignum));
+    //     int buf_inv[3] = {0}; // 1 -> invert
+    //
+    //     buf[0] = sets[0]->a;
+    //     // buf[1] = sets[0]->b - sets[0]->a;
+    //     if (compare_bignums(&sets[0]->b, &sets[0]->a) < 0) {
+    //         buf_inv[1] = 1;
+    //         buf[1] = diff(&sets[0]->a, &sets[0]->b);
+    //     } else {
+    //         buf[1] = diff(&sets[0]->b, &sets[0]->a);
+    //     }
+    //     buf[2] = sets[0]->b;
+    //     buf_inv[2] = 1;
+    //
+    //     printf("[ ");
+    //     Bignum zero = bignum(0);
+    //     for (int i = 0; i < 3; i++) {
+    //         if (buf_inv[i] && compare_bignums(&buf[i], &zero) != 0) printf("-");
+    //         printf("%s ", format_bignum(&buf[i]));
+    //     }
+    //     printf("]\n");
+    //
+    //     sets[1] = new_factor_set(buf[0], buf[1], bignum(1));
+    // }
+
+    {
+
+        for (int num_elements = 2; num_elements <= 3; num_elements++) {
+            Bignum *buf = calloc(num_elements + 1, sizeof(Bignum));
+            _Bool *buf_inv = calloc(num_elements + 1, sizeof(_Bool));
+
+            Bignum n = bignum(0);
+
+            for (int i = 0; i < num_elements - 1; i++) {
+                int j = num_elements - 2 - i;
+                product_impl(&sets[j]->n, &sets[i]->n, &n);
+
+                product_impl(&sets[i]->a, &sets[j]->n, &buf[0]);
+                product_impl(&sets[i]->b, &sets[j]->n, &buf[1]);
+
+                Bignum prod = product(&sets[j]->a, &sets[i]->n);
+                if (compare_bignums(&buf[1 + i], &prod) < 0) {
+                    buf[1 + i] = diff(&prod, &buf[1 + i]);
+                    buf_inv[1 + i] = 1;
+                } else {
+                    buf[1 + i] = diff(&buf[1 + i], &prod);
+                }
+
+                prod = product(&sets[j]->b, &sets[i]->n);
+                if (compare_bignums(&buf[2 + i], &prod) < 0) {
+                    buf[2 + i] = diff(&prod, &buf[2 + i]);
+                    buf_inv[2 + i] = 1;
+                } else {
+                    buf[2 + i] = diff(&buf[2 + i], &prod);
+                }
+            }
+
+            // printf("[ ");
+            // Bignum zero = bignum(0);
+            // for (int i = 0; i < 3; i++) {
+            //     if (buf_inv[i] && compare_bignums(&buf[i], &zero) != 0) printf("-");
+            //     printf("%s ", format_bignum(&buf[i]));
+            // }
+            // printf("]\n");
+
+            sets[num_elements - 1] = new_factor_set(buf[0], buf[1], n);
+
+            free(buf);
+            free(buf_inv);
+        }
+    }
+
+    //
+    // for (int num_elements = 4; num_elements <= 11; num_elements++) {
+    //
+    //     // int num_elements = 4;
+    //
+    //     int *buf = calloc(num_elements + 1, sizeof(int));
+    //
+    //     Bignum n = bignum(0);
+    //
+    //     for (int i = 0; i < num_elements - 1; i++) {
+    //         int j = num_elements - 2 - i;
+    //
+    //         // assert(INT_MAX / sets[j]->n > sets[i]->n);
+    //
+    //
+    //         // n += n_j * n_i;
+    //         product_impl(&sets[j]->n, &sets[i]->n, &n);
+    //
+    //         // n = (n + sets[j]->n * sets[i]->n);
+    //         // n = (n + sets[j]->n * sets[i]->n);
+    //         // n += sets[j]->n * sets[i]->n;
+    //
+    //         buf[0] += product(sets[i]->a, sets[j]->n);
+    //         // buf[0] += sets[i]->a * sets[j]->n;
+    //         buf[1] += sets[i]->b * sets[j]->n;
+    //
+    //         buf[1 + i] -= sets[j]->a * sets[i]->n;
+    //         buf[2 + i] -= sets[j]->b * sets[i]->n;
+    //     }
+    //
+    //     printf("[ ");
+    //     for (int i = 0; i < num_elements; i++) printf("%d ", buf[i]);
+    //     printf("]\n");
+    //
+    //     printf("n: %d\n", n);
+    //
+    //     //  reduce buf
+    //     for (int i = num_elements; i > 1; i--) {
+    //         buf[i - 2] += buf[i];
+    //         buf[i - 1] += buf[i];
+    //         buf[i] = 0;
+    //     }
+    //
+    //     printf("[ ");
+    //     for (int i = 0; i < num_elements; i++) printf("%d ", buf[i]);
+    //     printf("]\n");
+    //
+    //     sets[3] = new_factor_set(buf[0], buf[1], n);
+    //
+    //     free(buf);
+    // }
+
+}

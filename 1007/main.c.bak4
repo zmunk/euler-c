@@ -1,0 +1,181 @@
+#include <stdlib.h>
+#include <assert.h>
+#include <stdio.h>
+#include <stdbool.h>
+#include <limits.h>
+
+#define COEFFS_LEN 10
+// #define COEFFS_LEN 1000000
+#define MOD_BASE 1000000009
+
+int *initialize_coeff(int **coeffs, int index) {
+    assert(index < COEFFS_LEN);
+
+    // coeffs[i] will contain i + 1 elements
+    coeffs[index] = (int *)calloc(index + 1, sizeof(int));
+    if (coeffs[index] == NULL) exit(EXIT_FAILURE); // failed to allocate
+
+    return coeffs[index];
+}
+
+int *create_vector(int size) {
+    int *vec = (int *)calloc(size, sizeof(int));
+    if (vec == NULL) exit(EXIT_FAILURE);
+    return vec;
+}
+
+// return value must be freed by caller
+char *format_coeffs(int *arr, int arrlen) {
+    size_t cap = 64;              // starting guess, will grow if needed
+    char *out = malloc(cap);
+    int pos = 0;
+
+    pos += snprintf(out + pos, cap - pos, "[ ");
+
+    for (int i = 0; i < arrlen; i++) {
+        // worst case a number needs ~12 chars ("-2147483648 ")
+        // make sure we have enough room before writing
+        if (pos + 16 > (int)cap) {
+            cap *= 2;
+            out = realloc(out, cap);
+        }
+        pos += snprintf(out + pos, cap - pos, "%d ", arr[i]);
+    }
+
+    if (pos + 16 > (int)cap) {
+        cap *= 2;
+        out = realloc(out, cap);
+    }
+    pos += snprintf(out + pos, cap - pos, "]");
+
+    return out;
+}
+
+int checked(long n) {
+    // while (n < 0) n += MOD_BASE; // DEBUGGING
+    return n % MOD_BASE;
+}
+
+int checked_sub(int a, int b) {
+    return checked(a + checked(-b));
+}
+
+int checked_add(int a, int b) {
+    return checked(a + b);
+}
+
+int checked_mul(int a, int b) {
+    return (long)a * b % MOD_BASE;
+}
+
+void test_checked(void) {
+    assert(checked(-1) == MOD_BASE - 1);
+    assert(checked(MOD_BASE) == 0);
+    assert(checked(MOD_BASE + 7) == 7);
+
+    assert(checked_mul(-1, -1) == checked(((long)MOD_BASE - 1) * (MOD_BASE - 1)));
+    assert(checked_mul(MOD_BASE - 1, MOD_BASE - 1) == 1);
+    assert(checked_mul(2, 4) == 8);
+
+    assert(checked_add(MOD_BASE - 1, 1) == 0);
+    assert(checked_add(2, 3) == 5);
+
+    assert(checked_sub(2, 3) == MOD_BASE - 1);
+    assert(checked_sub(3, 1) == 2);
+
+}
+
+int *compute_vector(int *vectors[], int counts[], int n) {
+    int *vec = create_vector(n + 1);
+    for (int i = 0; i < n; i++) {
+        int *other_vec = vectors[i];
+        int weight = counts[n - 1 - i];
+        for (int j = 0; j < i + 1; j++) {
+
+            assert(j >= 0 && j < n + 2);
+            // if (!(j >= 0 && j < n + 2)) {
+            //     printf("ERROR: j: %d\n", j);
+            //     exit(EXIT_FAILURE);
+            // }
+            assert(j + n - i >= 0 && j + n - i < n + 2);
+            // if(!(j + n - i >= 0 && j + n - i < n + 2)) {
+            //     printf("ERROR: j + n - i: %d\n", j + n - i);
+            //     printf("       n + 2: %d\n", n + 2);
+            //     exit(EXIT_FAILURE);
+            // }
+
+            // assert(weight < MOD_BASE / other_vec[j]);
+
+            int prod = checked_mul(weight, other_vec[j]);
+            // assert(0 <= prod && prod < MOD_BASE);
+
+            // vec[j] += prod;
+            // vec[j + n - i] -= prod;
+            vec[j] = checked_add(vec[j], prod);
+            vec[j + n - i] = checked_sub(vec[j + n - i], prod);
+
+            // assert(vec[j] < MOD_BASE);
+            // if(!(vec[j] < MOD_BASE)) {
+            //     printf("ERROR: vec[j]: %d\n", vec[j]);
+            //     exit(EXIT_FAILURE);
+            // }
+            // assert(vec[j + n - i] < MOD_BASE);
+        }
+    }
+    return vec;
+}
+
+int compute_count(int counts[], int n) {
+    int res = 0;
+    // for (int i = 0; i < n; i++) res += counts[i] * counts[n - 1 - i];
+    for (int i = 0; i < n; i++) res = checked_add(res, checked_mul(counts[i], counts[n - 1 - i]));
+    return res;
+}
+
+int reduce_vector(int *vec, int len) {
+    assert(len >= 2);
+    int *copy = create_vector(len);
+    for (int i = 0; i < len; i++) copy[i] = vec[i];
+    for (int i = len - 1; i > 1; i--) {
+        copy[i - 1] = checked_add(copy[i - 1], copy[i]);
+        // copy[i - 1] += copy[i];
+        copy[i - 2] = checked_add(copy[i - 2], copy[i]);
+        // copy[i - 2] += copy[i];
+    }
+    int res = copy[1];
+    free(copy);
+    return res;
+}
+
+
+int main(void) {
+    // test_checked();
+    printf("tests passed\n");
+
+    // create an array of [COEFFS_LEN] pointers to vectors of dynamic size
+    // int *vectors[COEFFS_LEN] = {0};
+
+    // int counts[COEFFS_LEN] = {0}; // number of elements for each stage
+    int **vectors = calloc(COEFFS_LEN, sizeof(int *));
+    if (vectors == NULL) exit(EXIT_FAILURE);
+
+    int *counts = calloc(COEFFS_LEN, sizeof(int));
+    if (counts == NULL) exit(EXIT_FAILURE);
+
+    // create the first vector, and set the first count value
+    vectors[0] = create_vector(1);
+    vectors[0][0] = 1;
+    counts[0] = 1;
+
+    for (int n = 1; n < COEFFS_LEN; n++) {
+        // printf("n: %d\n", n);
+        vectors[n] = compute_vector(vectors, counts, n);
+        counts[n] = compute_count(counts, n);
+        printf("%d) %s, count: %d\n", n, format_coeffs(vectors[n], n + 1), counts[n]);
+        // printf("  reduced to: %d\n", reduce_vector(vectors[n], n + 1));
+    }
+
+
+    // free all coeff arrays
+    for (int i = 0; i < COEFFS_LEN; i++) free(vectors[i]);
+}

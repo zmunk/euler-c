@@ -144,35 +144,6 @@ void inspect_bignum(Bignum *num) {
 }
 
 
-// (num > other) ->  1
-// (num < other) -> -1
-// otherwise     ->  0
-int compare_bignums(Bignum *num, Bignum *other) {
-    if (num->next == NULL) {
-        if (other->next != NULL) return -1;
-
-        // both are NULL
-
-        if (num->val > other->val) return 1;
-        if (num->val < other->val) return -1;
-        return 0;
-
-    }
-
-    if (other->next == NULL) return 1;
-
-    int cmp = compare_bignums(num->next, other->next);
-    if (cmp == 0) {
-        if (num->val > other->val) return 1;
-        if (num->val < other->val) return -1;
-        return 0;
-    }
-
-    if (cmp > 0) return 1;
-    assert(cmp < 0);
-    return -1;
-}
-
 // #define TOTAL 20
 #define TOTAL 2026
 

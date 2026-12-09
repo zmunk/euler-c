@@ -132,9 +132,7 @@ void scale_impl(struct Node *src, int n, struct Node *dst, bool accumulate) {
 // create new bignum from product of two bignums
 void product_impl(struct Node *factor1, struct Node *factor2, struct Node *res) {
     scale_impl(factor1, factor2->val, res, true);
-    printf("%s * %d = %s\n", format_bignum(factor1), factor2->val, format_bignum(res));
     if (factor2->next != NULL) {
-        // ensure_next(factor1);
         ensure_next(res);
         product_impl(factor1, factor2->next, res->next);
     }
@@ -149,4 +147,33 @@ Bignum product(Bignum *factor1, Bignum *factor2) {
 // scale num by n in place
 void scale(Bignum *num, int n) {
     scale_impl(num, n, num, false);
+}
+
+// (num > other) ->  1
+// (num < other) -> -1
+// otherwise     ->  0
+int compare_bignums(Bignum *num, Bignum *other) {
+    if (num->next == NULL) {
+        if (other->next != NULL) return -1;
+
+        // both are NULL
+
+        if (num->val > other->val) return 1;
+        if (num->val < other->val) return -1;
+        return 0;
+
+    }
+
+    if (other->next == NULL) return 1;
+
+    int cmp = compare_bignums(num->next, other->next);
+    if (cmp == 0) {
+        if (num->val > other->val) return 1;
+        if (num->val < other->val) return -1;
+        return 0;
+    }
+
+    if (cmp > 0) return 1;
+    assert(cmp < 0);
+    return -1;
 }

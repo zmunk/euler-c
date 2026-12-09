@@ -19,6 +19,7 @@ description = "Build and run the program"
 usage = '''
 arg "<problem>" help="Problem number"
 flag "--debug" help="Debug mode"
+flag "--test" help="Run tests"
 '''
 run = [
     '''
@@ -26,5 +27,9 @@ run = [
     DEBUG_FLAG=$([ "$usage_debug" = "true" ] && echo "--debug" || echo "")
     mise run build $usage_problem $DEBUG_FLAG
     ''',
-    "./build/$usage_problem",
+    '''
+    #!/bin/bash
+    TEST_FLAG=$([ "$usage_test" = "true" ] && echo "--test" || echo "")
+    ./build/$usage_problem $TEST_FLAG
+    '''
 ]

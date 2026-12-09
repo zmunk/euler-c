@@ -10,3 +10,22 @@ mise build 000 [--debug]
 
 # The --debug flag builds it in debug mode, which displays additional logs
 ```
+# Running tests
+```bash
+mise problem 1007 --test
+```
+```c
+int main(int argc, char **argv) {
+    if (argc > 1 && strcmp(argv[1], "--test") == 0) {
+        test_addition();
+        test_subtraction();
+        test_multiplication();
+        printf("Tests passed\n");
+        return 0;
+    }
+
+    // normal program logic
+
+    return 0;
+}
+```
